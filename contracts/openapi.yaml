@@ -1,0 +1,867 @@
+openapi: 3.1.0
+info:
+  title: Campus Marketplace API
+  version: 1.0.0
+servers:
+  - url: http://localhost:7001
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: 检查 API 状态
+      security: []
+      responses:
+        "200":
+          description: API 正常
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/auth/register:
+    post:
+      operationId: register
+      summary: 用户注册
+      security: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-01, AC-03]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "200":
+          description: 注册成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: 用户登录
+      security: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-02, AC-04]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: 登录成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: 获取当前用户信息
+      security:
+        - BearerAuth: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-05]
+      responses:
+        "200":
+          description: 当前用户信息
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/products:
+    get:
+      operationId: listProducts
+      summary: 获取商品列表
+      security: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-08, AC-09, AC-10, AC-11]
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          description: 搜索关键词，匹配标题和描述。
+          schema:
+            type: string
+            maxLength: 80
+        - name: category
+          in: query
+          required: false
+          description: 分类筛选。
+          schema:
+            type: string
+            enum: [数码电子, 书籍教材, 生活用品, 服饰美妆, 运动户外, 其他]
+        - name: sort
+          in: query
+          required: false
+          description: 排序方式。
+          schema:
+            type: string
+            enum: [newest, price_asc, price_desc]
+            default: newest
+        - name: page
+          in: query
+          required: false
+          description: 页码，从 1 开始。
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          description: 每页数量。
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: 商品列表
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createProduct
+      summary: 发布商品
+      security:
+        - BearerAuth: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-06]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductInput"
+      responses:
+        "200":
+          description: 发布成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/products/{id}:
+    get:
+      operationId: getProduct
+      summary: 获取商品详情
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 商品详情
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      operationId: updateProduct
+      summary: 编辑商品
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductInput"
+      responses:
+        "200":
+          description: 编辑成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: deleteProduct
+      summary: 删除商品
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 删除成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/products/{id}/buy:
+    post:
+      operationId: buyProduct
+      summary: 购买商品
+      security:
+        - BearerAuth: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-12, AC-13, AC-14]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 购买成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/products/{id}/favorite:
+    post:
+      operationId: toggleFavorite
+      summary: 收藏/取消收藏商品
+      security:
+        - BearerAuth: []
+      x-spec:
+        file: specs/005-campus-marketplace.md
+        acceptanceCriteria: [AC-15, AC-16]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 操作成功
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  favorited:
+                    type: boolean
+                    description: true 表示已收藏，false 表示已取消
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/favorites:
+    get:
+      operationId: listFavorites
+      summary: 获取收藏列表
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: 收藏列表
+          headers:
+            X-Request-Id:
+              description: 本次请求的追踪 ID。
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/users/{id}:
+    get:
+      operationId: getUser
+      summary: 获取用户信息
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 用户信息
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserInfo"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/users/{id}/products:
+    get:
+      operationId: listUserProducts
+      summary: 获取用户发布的商品
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: 用户商品列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/users/{id}/purchases:
+    get:
+      operationId: listUserPurchases
+      summary: 获取用户购买记录
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 购买记录列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TransactionDetail"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: token
+
+  responses:
+    ValidationError:
+      description: 请求参数不合法
+      headers:
+        X-Request-Id:
+          description: 本次请求的追踪 ID。
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnauthorizedError:
+      description: 未认证
+      headers:
+        X-Request-Id:
+          description: 本次请求的追踪 ID。
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: 无权限
+      headers:
+        X-Request-Id:
+          description: 本次请求的追踪 ID。
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: 资源不存在
+      headers:
+        X-Request-Id:
+          description: 本次请求的追踪 ID。
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: 服务器内部错误
+      headers:
+        X-Request-Id:
+          description: 本次请求的追踪 ID。
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    Health:
+      type: object
+      required: [status, service, timestamp]
+      properties:
+        status:
+          const: ok
+        service:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    RegisterInput:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 20
+        password:
+          type: string
+          minLength: 6
+          maxLength: 100
+        campus:
+          type: string
+          maxLength: 50
+        phone:
+          type: string
+          maxLength: 20
+
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    User:
+      type: object
+      required: [id, username, campus, phone, avatar, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        campus:
+          type: string
+        phone:
+          type: string
+        avatar:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [user, token]
+          properties:
+            user:
+              $ref: "#/components/schemas/User"
+            token:
+              type: string
+
+    UserInfo:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/User"
+
+    Product:
+      type: object
+      required:
+        [id, title, description, price, category, condition, images, status, sellerId, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        originalPrice:
+          type: number
+          nullable: true
+        category:
+          type: string
+          enum: [数码电子, 书籍教材, 生活用品, 服饰美妆, 运动户外, 其他]
+        condition:
+          type: string
+          enum: [全新, 几乎全新, 轻微使用痕迹, 明显使用痕迹]
+        images:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [available, reserved, sold]
+        sellerId:
+          type: integer
+        seller:
+          $ref: "#/components/schemas/User"
+        buyerId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProductResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Product"
+
+    ProductListResponse:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        pagination:
+          type: object
+          required: [page, pageSize, total]
+          properties:
+            page:
+              type: integer
+            pageSize:
+              type: integer
+            total:
+              type: integer
+
+    CreateProductInput:
+      type: object
+      additionalProperties: false
+      required: [title, description, price, category, condition]
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 80
+        description:
+          type: string
+          minLength: 2
+          maxLength: 500
+        price:
+          type: number
+          exclusiveMinimum: 0
+        originalPrice:
+          type: number
+          nullable: true
+        category:
+          type: string
+          enum: [数码电子, 书籍教材, 生活用品, 服饰美妆, 运动户外, 其他]
+        condition:
+          type: string
+          enum: [全新, 几乎全新, 轻微使用痕迹, 明显使用痕迹]
+        images:
+          type: array
+          maxItems: 9
+          items:
+            type: string
+
+    UpdateProductInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 80
+        description:
+          type: string
+          minLength: 2
+          maxLength: 500
+        price:
+          type: number
+          exclusiveMinimum: 0
+        originalPrice:
+          type: number
+          nullable: true
+        category:
+          type: string
+          enum: [数码电子, 书籍教材, 生活用品, 服饰美妆, 运动户外, 其他]
+        condition:
+          type: string
+          enum: [全新, 几乎全新, 轻微使用痕迹, 明显使用痕迹]
+        images:
+          type: array
+          maxItems: 9
+          items:
+            type: string
+        status:
+          type: string
+          enum: [available, sold]
+
+    Transaction:
+      type: object
+      required: [id, productId, sellerId, buyerId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        sellerId:
+          type: integer
+        buyerId:
+          type: integer
+        status:
+          type: string
+          enum: [completed]
+        createdAt:
+          type: string
+          format: date-time
+
+    TransactionResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Transaction"
+
+    TransactionDetail:
+      type: object
+      required: [id, product, status, createdAt]
+      properties:
+        id:
+          type: integer
+        product:
+          $ref: "#/components/schemas/Product"
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required: [field, reason]
+      properties:
+        field:
+          type: string
+        reason:
+          type: string
+
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [VALIDATION_FAILED, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, INTERNAL_ERROR]
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error, requestId]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorBody"
+        requestId:
+          type: string
+          minLength: 1

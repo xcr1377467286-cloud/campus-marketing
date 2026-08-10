@@ -1,0 +1,19 @@
+services:
+  app:
+    image: campus-marketplace:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: http://127.0.0.1:7001
+    environment:
+      FRONTEND_PORT: 3000
+      BACKEND_PORT: 7001
+      DATABASE_PATH: /app/backend/data/campus-marketplace.sqlite
+    ports:
+      - "3000:3000"
+    volumes:
+      - marketplace-data:/app/backend/data
+
+volumes:
+  marketplace-data:
