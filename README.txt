@@ -1,7 +1,8 @@
 # 校园二手交易与闲置物品流转平台
 
 ## GitHub 仓库地址
-（请填写你的 GitHub 仓库地址，若为私有仓库请邀请 sunshinezxf@hotmail.com）
+https://github.com/xcr1377467286-cloud/campus-marketing.git
+若为私有仓库，已邀请：sunshinezxf@hotmail.com
 
 ## Docker 启动命令
 
